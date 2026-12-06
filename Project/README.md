@@ -43,24 +43,6 @@
 
 Всего: 12 сетевых устройств, 4 эмулируемых сервера и 28 соединений (16 внутри фабрик, 4 DCI, 8 серверных).
 
-```mermaid
-graph TB
- subgraph DC1[ЦОД-1]
- S1[Spine-1 / BGW] & S2[Spine-2 / BGW]
- S1 & S2 --- L1[Leaf-1] & L2[Leaf-2] & L3[Leaf-3] & L4[Leaf-4]
- L1 & L2 --- H1[Host-1 / VLAN 100]
- L3 & L4 --- H2[Host-2 / VLAN 200]
- end
- subgraph DC2[ЦОД-2]
- S3[Spine-3 / BGW] & S4[Spine-4 / BGW]
- S3 & S4 --- L5[Leaf-5] & L6[Leaf-6] & L7[Leaf-7] & L8[Leaf-8]
- L5 & L6 --- H3[Host-3 / VLAN 100]
- L7 & L8 --- H4[Host-4 / VLAN 200]
- end
- S1 --- S3 & S4
- S2 --- S3 & S4
-```
-
 ![Топология виртуального стенда EVE-NG](screenshots/topology.png)
 
 ## 5. Адресный план
