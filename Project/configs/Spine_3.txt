@@ -1,0 +1,225 @@
+! device: Spine-3 (vEOS-lab, EOS-4.33.1.1F)
+!
+! boot system flash:/vEOS-lab.swi
+!
+no aaa root
+!
+no service interface inactive port-id allocation disabled
+!
+transceiver qsfp default-mode 4x10G
+!
+service routing protocols model multi-agent
+!
+link tracking group DCI
+   recovery delay 15
+!
+hostname Spine-3
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vlan 100
+   name CLIENT-NET-100
+!
+vlan 200
+   name CLIENT-NET-200
+!
+vrf instance VRF-A
+!
+interface Ethernet1
+   description DCI-To-Spine-1
+   mtu 9214
+   no switchport
+   ip address 10.255.0.2/30
+   link tracking group DCI upstream
+!
+interface Ethernet2
+   description DCI-To-Spine-2
+   mtu 9214
+   no switchport
+   ip address 10.255.0.10/30
+   link tracking group DCI upstream
+!
+interface Ethernet3
+   description To-Leaf-5
+   mtu 9214
+   no switchport
+   ip address 10.2.0.1/30
+!
+interface Ethernet4
+   description To-Leaf-6
+   mtu 9214
+   no switchport
+   ip address 10.2.0.5/30
+!
+interface Ethernet5
+   description To-Leaf-7
+   mtu 9214
+   no switchport
+   ip address 10.2.0.9/30
+!
+interface Ethernet6
+   description To-Leaf-8
+   mtu 9214
+   no switchport
+   ip address 10.2.0.13/30
+!
+interface Ethernet7
+!
+interface Ethernet8
+!
+interface Loopback0
+   description Router-ID
+   ip address 10.2.1.3/32
+!
+interface Loopback1
+   description VTEP
+   ip address 10.2.2.3/32
+!
+interface Loopback2
+   description Anycast-BGW-VTEP
+   ip address 10.2.2.254/32
+   link tracking group DCI downstream
+!
+interface Management1
+!
+interface Vxlan1
+   description VXLAN-Border-Gateway
+   vxlan source-interface Loopback2
+   vxlan virtual-router encapsulation mac-address 02:00:00:00:02:fe
+   vxlan udp-port 4789
+   vxlan vlan 100 vni 10100
+   vxlan vlan 200 vni 10200
+   vxlan vrf VRF-A vni 50000
+!
+ip routing
+ip routing vrf VRF-A
+!
+ip prefix-list PL-DCI-IN
+   seq 10 permit 10.1.1.1/32
+   seq 20 permit 10.1.1.2/32
+   seq 30 permit 10.1.2.1/32
+   seq 40 permit 10.1.2.2/32
+   seq 50 permit 10.1.2.254/32
+!
+ip prefix-list PL-DCI-OUT
+   seq 10 permit 10.2.1.3/32
+   seq 20 permit 10.2.2.3/32
+   seq 30 permit 10.2.2.254/32
+!
+ip prefix-list PL-LOOPBACK
+   seq 10 permit 10.2.1.0/24 eq 32
+   seq 20 permit 10.2.2.0/24 eq 32
+!
+route-map RM_FROM_CONNECTED_BGP permit 10
+   match ip address prefix-list PL-LOOPBACK
+!
+router bgp 64701
+   router-id 10.2.1.3
+   maximum-paths 2 ecmp 2
+   bgp bestpath d-path
+   neighbor DCI-EVPN peer group
+   neighbor DCI-EVPN remote-as 64601
+   neighbor DCI-EVPN shutdown
+   neighbor DCI-EVPN update-source Loopback0
+   neighbor DCI-EVPN ebgp-multihop 5
+   neighbor DCI-EVPN timers 3 9
+   neighbor DCI-EVPN send-community extended
+   neighbor DCI-UNDERLAY peer group
+   neighbor DCI-UNDERLAY remote-as 64601
+   neighbor DCI-UNDERLAY bfd
+   neighbor DCI-UNDERLAY timers 3 9
+   neighbor EVPN-LEAF peer group
+   neighbor EVPN-LEAF next-hop-unchanged
+   neighbor EVPN-LEAF update-source Loopback0
+   neighbor EVPN-LEAF ebgp-multihop 5
+   neighbor EVPN-LEAF send-community extended
+   neighbor LEAF peer group
+   neighbor LEAF bfd
+   neighbor LEAF timers 3 9
+   neighbor 10.1.1.1 peer group DCI-EVPN
+   no neighbor 10.1.1.1 shutdown
+   neighbor 10.1.1.1 description DCI-EVPN-Spine-1
+   neighbor 10.1.1.2 peer group DCI-EVPN
+   no neighbor 10.1.1.2 shutdown
+   neighbor 10.1.1.2 description DCI-EVPN-Spine-2
+   neighbor 10.2.0.2 peer group LEAF
+   neighbor 10.2.0.2 remote-as 64702
+   neighbor 10.2.0.2 description Leaf-5
+   neighbor 10.2.0.6 peer group LEAF
+   neighbor 10.2.0.6 remote-as 64703
+   neighbor 10.2.0.6 description Leaf-6
+   neighbor 10.2.0.10 peer group LEAF
+   neighbor 10.2.0.10 remote-as 64704
+   neighbor 10.2.0.10 description Leaf-7
+   neighbor 10.2.0.14 peer group LEAF
+   neighbor 10.2.0.14 remote-as 64705
+   neighbor 10.2.0.14 description Leaf-8
+   neighbor 10.2.1.15 peer group EVPN-LEAF
+   neighbor 10.2.1.15 remote-as 64702
+   neighbor 10.2.1.15 description EVPN-Leaf-5
+   neighbor 10.2.1.16 peer group EVPN-LEAF
+   neighbor 10.2.1.16 remote-as 64703
+   neighbor 10.2.1.16 description EVPN-Leaf-6
+   neighbor 10.2.1.17 peer group EVPN-LEAF
+   neighbor 10.2.1.17 remote-as 64704
+   neighbor 10.2.1.17 description EVPN-Leaf-7
+   neighbor 10.2.1.18 peer group EVPN-LEAF
+   neighbor 10.2.1.18 remote-as 64705
+   neighbor 10.2.1.18 description EVPN-Leaf-8
+   neighbor 10.255.0.1 peer group DCI-UNDERLAY
+   neighbor 10.255.0.1 description DCI-Spine-1
+   neighbor 10.255.0.9 peer group DCI-UNDERLAY
+   neighbor 10.255.0.9 description DCI-Spine-2
+   !
+   vlan 100
+      rd 10.2.1.3:10100
+      rd evpn domain remote 10.2.1.3:20100
+      route-target both 64600:10100
+      route-target import evpn domain remote 64900:10100
+      route-target export evpn domain remote 64900:10100
+      redistribute learned
+   !
+   vlan 200
+      rd 10.2.1.3:10200
+      rd evpn domain remote 10.2.1.3:20200
+      route-target both 64600:10200
+      route-target import evpn domain remote 64900:10200
+      route-target export evpn domain remote 64900:10200
+      redistribute learned
+   !
+   address-family evpn
+      neighbor DCI-EVPN activate
+      neighbor DCI-EVPN domain remote
+      neighbor EVPN-LEAF activate
+      domain identifier 64701:1
+      domain identifier 64600:1 remote
+      neighbor default next-hop-self received-evpn-routes route-type ip-prefix inter-domain
+   !
+   address-family ipv4
+      no neighbor DCI-EVPN activate
+      neighbor DCI-UNDERLAY activate
+      neighbor DCI-UNDERLAY prefix-list PL-DCI-IN in
+      neighbor DCI-UNDERLAY prefix-list PL-DCI-OUT out
+      no neighbor EVPN-LEAF activate
+      neighbor LEAF activate
+      neighbor LEAF prefix-list PL-LOOPBACK out
+      redistribute connected route-map RM_FROM_CONNECTED_BGP
+   !
+   vrf VRF-A
+      rd 10.2.1.3:50000
+      route-target import evpn 64600:50000
+      route-target export evpn 64600:50000
+      router-id 10.2.1.3
+!
+router multicast
+   ipv4
+      software-forwarding kernel
+   !
+   ipv6
+      software-forwarding kernel
+!
+end

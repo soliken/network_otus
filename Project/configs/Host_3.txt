@@ -1,0 +1,59 @@
+! device: Host-3 (vEOS-lab, EOS-4.33.1.1F)
+!
+! boot system flash:/vEOS-lab.swi
+!
+no aaa root
+!
+no service interface inactive port-id allocation disabled
+!
+transceiver qsfp default-mode 4x10G
+!
+service routing protocols model multi-agent
+!
+hostname Host-3
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+interface Port-Channel3
+   description LACP-to-Fabric
+   no switchport
+   ip address 192.168.100.13/24
+!
+interface Ethernet1
+   description Uplink-to-Leaf
+   channel-group 3 mode active
+!
+interface Ethernet2
+   description Uplink-to-Leaf
+   channel-group 3 mode active
+!
+interface Ethernet3
+!
+interface Ethernet4
+!
+interface Ethernet5
+!
+interface Ethernet6
+!
+interface Ethernet7
+!
+interface Ethernet8
+!
+interface Management1
+!
+ip routing
+!
+ip route 0.0.0.0/0 192.168.100.1
+!
+router multicast
+   ipv4
+      software-forwarding kernel
+   !
+   ipv6
+      software-forwarding kernel
+!
+end
